@@ -1,16 +1,12 @@
-# GigShield — AI-Powered Parametric Insurance for Delivery Workers
+# GigShield
 
-**Parametric income-loss insurance for India's gig economy delivery workers (Zomato & Swiggy partners).**
+Hackathon prototype that models delivery-worker income protection and simulates claims triggered by disruptions.
 
----
+## Simulate a disruption
 
-## Problem Statement
+Start with an active weekly policy. Open the local API docs and run `POST /api/v1/events/simulate/mock` for the policy. Compare the returned signals with its coverage thresholds, then check whether the event generated a claim. The [simulator](server/app/services/mock_event_simulator.py) shuffles sample events using a seeded random generator. Reusing a seed lets you examine the same sequence.
 
-India's gig economy delivery workers — over 10 million active riders on platforms like Zomato and Swiggy — face constant income disruption from weather events (monsoon flooding, cyclones), air quality crises, and urban curfews or strikes. Unlike formal-sector employees, they have no employer-backed insurance, no sick leave, and no safety net. A single week of heavy rainfall in Mumbai can wipe out 80% of a delivery partner's expected earnings with zero compensation.
-
-Traditional insurance models fail these workers: claim processes are slow and complex, premiums are unaffordable, and coverage doesn't match the weekly income cycle of gig work. **GigShield** solves this with *parametric insurance* — a model where claims are triggered automatically by measurable external events (rainfall thresholds, AQI levels, curfew announcements) with no manual filing required. Premiums are charged weekly at 3% of income, and payouts are instant, calculated as a direct percentage of the worker's lost income.
-
----
+The [mobile verification companion](https://github.com/ashokkumar272/gigshield-mobile-verification) demonstrates the worker-side verification flow.
 
 ## Architecture
 
@@ -129,45 +125,6 @@ The worker dashboard renewal payload exposes the same rules through `/api/v1/das
 
 *\*Admin endpoints are open in Phase 1 — role-based access control is planned for Phase 2.*
 
-### New Feature: Mock Risk Simulation & Live Risk Ticker
-
-GigShield now includes a deterministic, policy-aware mock event simulator for local/demo environments and a worker-facing live risk ticker.
-
-**Simulator endpoint:** `POST /api/v1/events/simulate/mock`
-
-- Uses synthetic risk signals (`weather_condition`, `traffic_level`, `precipitation_mm`) and maps them to parametric events (`rainfall`, `aqi`, `curfew_strike`).
-- Randomizes event order with optional `seed` support for reproducible demos.
-- Guarantees at least one threshold-crossing event in the selected sequence so trigger logic can be validated.
-- Executes each event through the same production event engine used by `/api/v1/events/trigger`.
-
-Request body:
-
-```json
-{
-"max_events": 8,
-"seed": 7
-}
-```
-
-Response highlights:
-
-- `mock_data`: generated source events before shuffle
-- `triggered_sequence`: processed events with `claims_created` and `claim_ids`
-- `first_threshold_cross_index`: first sequence step where thresholds were crossed
-- `first_claim_creation_index`: first sequence step that created a claim
-- `total_claims_created`: total claims created across the run
-
-**Worker dashboard live ticker (`GET /api/v1/dashboard/worker`):**
-
-- Adds `risk_today` with rotating weather/traffic/precipitation values.
-- Designed for client polling (current UI refreshes every 8 seconds).
-- Policy-scoped behavior with three rules.
-- No active policy: ticker stays idle.
-- Claim already exists for active policy: ticker pauses for that policy.
-- New active policy selected: ticker restarts from simulation step 1.
-
----
- 
 ## AI & ML Features
  
 GigShield goes beyond static parametric rules by embedding machine learning at every layer — from risk pricing to payout prediction to real-time urban intelligence.
@@ -299,7 +256,8 @@ worker_rating_history → LSTM trajectory model
 ### 1. Clone & Install
 
 ```bash
-cd Guidewire
+git clone https://github.com/ashokkumar272/GigShield.git
+cd GigShield
 python3 -m venv server/.venv
 source server/.venv/bin/activate
 pip install -r server/requirements.txt
@@ -330,10 +288,10 @@ alembic upgrade head
 ### 5. Start Server
 
 ```bash
-cd server
-source .venv/bin/activate
 uvicorn app.main:app --reload
 ```
+
+In another terminal at the repository root, copy `client/.env.example` to `client/.env` and run `npm run dev --prefix client`. Open the URL printed by Vite.
 
 API docs available at: **http://localhost:8000/docs**
 
